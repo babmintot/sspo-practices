@@ -1,0 +1,39 @@
+@startuml
+title Диаграмма последовательности. Снятие наличных
+
+participant "c1:Клиент" as C
+participant "atm1:Банкомат" as ATM
+participant "bank1:Банк" as Bank
+
+C -> ATM : insertCard(card:Card)
+activate ATM
+ATM --> C : pinReq = requestPIN() : PINRequest
+C -> ATM : enterPIN(pin:PIN)
+ATM -> Bank : res = verifyPIN(pin:PIN) : PINResult
+activate Bank
+alt [res == OK]
+  Bank --> ATM : res : PINResult
+  ATM --> C : amtReq = requestAmount() : AmountRequest
+else [res == FAIL]
+  Bank --> ATM : res : PINResult
+  ATM --> C : showError("Неверный PIN")
+end
+deactivate Bank
+C -> ATM : selectAmount(amount:Money)
+ATM -> Bank : bal = checkBalance(amount:Money) : BalanceResult
+activate Bank
+alt [bal == SUFFICIENT]
+  Bank --> ATM : bal : BalanceResult
+  ATM --> C : card = ejectCard() : Card
+  C -> ATM : takeCard(card:Card)
+  ATM --> C : cash = dispenseCash(amount:Money) : Cash
+  C -> ATM : takeMoney(cash:Cash)
+else [bal == INSUFFICIENT]
+  Bank --> ATM : bal : BalanceResult
+  ATM --> C : showMessage("Недостаточно средств")
+  ATM --> C : card = ejectCard() : Card
+  C -> ATM : takeCard(card:Card)
+end
+deactivate Bank
+deactivate ATM
+@enduml
